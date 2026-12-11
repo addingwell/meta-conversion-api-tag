@@ -741,7 +741,12 @@ sendHttpRequest(graphEndpoint, (statusCode, headers, body) => {
           }
 
           let value;
-          if (d.name === 'content_ids') {
+          const valueType = getType(d.value);
+          if (d.name === 'contents' && (valueType === 'object' || valueType === 'array')) {
+            // contents provided as an object or array: normalize to [{id, quantity}]
+            value = mapContentsToPixel(d.value);
+          } else if (valueType === 'object' || valueType === 'array') {
+            // any other object/array variable must be serialized, not stringified as [object Object]
             value = JSON.stringify(d.value);
           } else {
             value = d.value;
@@ -846,6 +851,10 @@ function getValueFromItems(items) {
 function mapContentsToPixel(contents) {
   if (!contents) return null;
   let pixelContents = [];
+
+  // Accept a single object as well as an array
+  if (getType(contents) === 'object') contents = [contents];
+  if (getType(contents) !== 'array') return null;
 
   contents.forEach((c) => {
     if (c.id) pixelContents.push({id: c.id, quantity: c.quantity || 1});
